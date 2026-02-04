@@ -13,7 +13,7 @@ API REST para sistema de cálculo de frete, gerenciamento de pedidos, pagamentos
 1. Clone o repositório:
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/Luis-H-Baroni/freight-api.git
 cd freight-api
 ```
 
