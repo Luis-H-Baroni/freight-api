@@ -34,36 +34,21 @@ export class InitialSchema1707060000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "freights" (
-        "id" SERIAL NOT NULL,
-        "distance" integer NOT NULL,
-        "weight" integer NOT NULL,
-        "freight_type" "public"."freight_type_enum" NOT NULL,
-        "price" numeric NOT NULL,
-        "origin_zip_code" character varying NOT NULL,
-        "destination_zip_code" character varying NOT NULL,
-        "created_at" TIMESTAMP NOT NULL DEFAULT now(),
-        "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
-        CONSTRAINT "PK_freights_id" PRIMARY KEY ("id")
-      )
-    `);
-
-    await queryRunner.query(`
       CREATE TABLE "orders" (
         "id" SERIAL NOT NULL,
         "user_id" integer NOT NULL,
         "origin_zip_code" character varying NOT NULL,
         "destination_zip_code" character varying NOT NULL,
-        "weight" double precision NOT NULL,
+        "weight" decimal(10,2) NOT NULL,
         "freight_type" "public"."freight_type_enum" NOT NULL,
         "distance" integer NOT NULL,
-        "price" numeric NOT NULL,
+        "price" decimal(10,2) NOT NULL,
         "status" "public"."order_status_enum" NOT NULL DEFAULT 'pending',
         "payment_method" "public"."payment_method_enum",
         "created_at" TIMESTAMP NOT NULL DEFAULT now(),
         "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
         CONSTRAINT "PK_orders_id" PRIMARY KEY ("id"),
-        CONSTRAINT "FK_orders_user_id" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION
+        CONSTRAINT "FK_orders_user_id" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION
       )
     `);
 
@@ -75,14 +60,27 @@ export class InitialSchema1707060000000 implements MigrationInterface {
         "timestamp" TIMESTAMP NOT NULL,
         "created_at" TIMESTAMP NOT NULL DEFAULT now(),
         "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
+        CONSTRAINT "FK_time_clock_employee_id" FOREIGN KEY ("employee_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION,
         CONSTRAINT "PK_time_clock_id" PRIMARY KEY ("id")
       )
     `);
 
     await queryRunner.query(`CREATE INDEX "IDX_orders_user_id" ON "orders" ("user_id")`);
+    await queryRunner.query(`CREATE INDEX "IDX_orders_status" ON "orders" ("status")`);
+    await queryRunner.query(`CREATE INDEX "IDX_orders_created_at" ON "orders" ("created_at" DESC)`);
+    await queryRunner.query(
+      `CREATE INDEX "IDX_time_clock_employee_id" ON "time_clock" ("employee_id")`
+    );
+    await queryRunner.query(
+      `CREATE INDEX "IDX_time_clock_timestamp" ON "time_clock" ("timestamp" DESC)`
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`DROP INDEX "public"."IDX_time_clock_timestamp"`);
+    await queryRunner.query(`DROP INDEX "public"."IDX_time_clock_employee_id"`);
+    await queryRunner.query(`DROP INDEX "public"."IDX_orders_created_at"`);
+    await queryRunner.query(`DROP INDEX "public"."IDX_orders_status"`);
     await queryRunner.query(`DROP INDEX "public"."IDX_orders_user_id"`);
     await queryRunner.query(`DROP TABLE "public"."time_clock"`);
     await queryRunner.query(`DROP TABLE "public"."orders"`);

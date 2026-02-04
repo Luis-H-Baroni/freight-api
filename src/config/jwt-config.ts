@@ -1,12 +1,17 @@
 import jwt from 'jsonwebtoken';
 import { config } from './env';
+import { JwtPayload } from '../types';
 
 export const jwtConfig = {
   secret: config.jwt.secret,
-  signToken: (payload: any, expiresIn: string = config.jwt.expiresIn): string => {
-    return jwt.sign(payload, jwtConfig.secret, { expiresIn } as any);
+  signToken: (payload: JwtPayload, expiresIn?: string): string => {
+    const options: jwt.SignOptions = {};
+    if (expiresIn || config.jwt.expiresIn) {
+      options.expiresIn = (expiresIn || config.jwt.expiresIn) as any;
+    }
+    return jwt.sign(payload, config.jwt.secret as any, options);
   },
-  verifyToken: (token: string): any => {
-    return jwt.verify(token, jwtConfig.secret);
+  verifyToken: (token: string): JwtPayload => {
+    return jwt.verify(token, config.jwt.secret as any) as JwtPayload;
   },
 };

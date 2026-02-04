@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { jwtConfig } from '../config/jwt-config';
-import { UserRole } from '../types/enums';
+import { UserRole, JwtPayload } from '../types';
+import { UnauthorizedError } from '../utils';
 
 export interface AuthRequest extends Request {
   userId?: number;
@@ -12,18 +13,32 @@ export const authenticate = (req: AuthRequest, res: Response, next: NextFunction
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      res.status(401).json({ error: 'Authentication token required' });
-      return;
+      throw new UnauthorizedError('Authentication token required');
     }
 
     const token = authHeader.substring(7);
-    const decoded: any = jwtConfig.verifyToken(token);
+    const decoded: JwtPayload = jwtConfig.verifyToken(token);
+
+    if (!decoded.id || !decoded.role) {
+      throw new UnauthorizedError('Invalid token payload');
+    }
 
     req.userId = decoded.id;
     req.userRole = decoded.role;
 
     next();
   } catch (error) {
-    res.status(401).json({ error: 'Invalid or expired token' });
+    if (
+      error &&
+      typeof error === 'object' &&
+      'name' in error &&
+      (error as any).name === 'JsonWebTokenError'
+    ) {
+      next(new UnauthorizedError('Invalid or expired token'));
+    } else if (error instanceof Error) {
+      next(error);
+    } else {
+      next(new UnauthorizedError('Invalid or expired token'));
+    }
   }
 };
