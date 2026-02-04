@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { FreightService, CalculateFreightRequest } from '../services/freight-service';
+import { sendSuccess } from '../../../utils/response-helpers';
 
 export class FreightController {
   private freightService: FreightService;
@@ -14,7 +15,7 @@ export class FreightController {
 
       const result = await this.freightService.calculateFreight(calculateRequest);
 
-      res.status(200).json(result);
+      sendSuccess(res, result, 200, 'Freight calculated successfully');
     } catch (error) {
       next(error);
     }
@@ -24,7 +25,7 @@ export class FreightController {
     try {
       const types = await this.freightService.getFreightTypes();
 
-      res.status(200).json({ freightTypes: types });
+      sendSuccess(res, { freightTypes: types }, 200);
     } catch (error) {
       next(error);
     }

@@ -1,10 +1,9 @@
 import bcrypt from 'bcryptjs';
 import { AppDataSource } from '../../../config/database';
 import { UserModel } from '../models/user-model';
-import { AppError } from '../../../middleware/error-middleware';
+import { ConflictError, NotFoundError, UnauthorizedError, Logger } from '../../../utils';
 import { AuthRequest } from '../../../middleware/auth-middleware';
-import { UserRole } from '../../../types/enums';
-import { logger } from '../../../utils/logger';
+import { UserRole, UserWithoutPassword } from '../../../types';
 import { ValidationService } from '../../../utils/validation-service';
 
 export interface RegisterUserData {
@@ -29,20 +28,16 @@ export class UserService {
     this.validationService = validationService || new ValidationService();
   }
 
-  async registerUser(userData: RegisterUserData): Promise<{
-    id: number;
-    name: string;
-    email: string;
-    phone: string;
-    role: string;
-  }> {
+  async registerUser(userData: RegisterUserData): Promise<UserWithoutPassword> {
     const existingUser = await this.userRepository.findOne({
       where: { email: userData.email },
     });
 
     if (existingUser) {
-      logger.warn(`Registration failed - email already exists: ${userData.email}`);
-      throw new AppError(400, 'User with this email already exists');
+      Logger.warn('Registration failed: Email already exists', {
+        email: userData.email,
+      });
+      throw new ConflictError('User with this email already exists');
     }
 
     const hashedPassword = await bcrypt.hash(userData.password, 10);
@@ -57,8 +52,9 @@ export class UserService {
 
     const savedUser = await this.userRepository.save(newUser);
 
-    logger.info(`New user registered: ${savedUser.email}`, {
+    Logger.info('New user registered', {
       userId: savedUser.id,
+      email: savedUser.email,
       name: savedUser.name,
     });
 
@@ -75,23 +71,14 @@ export class UserService {
     const user = await this.userRepository.findOne({ where: { id: userId } });
 
     if (!user) {
-      throw new AppError(404, 'User not found');
+      throw new NotFoundError('User not found');
     }
 
     return user;
   }
 
-  async updateUser(
-    userId: number,
-    updateData: UpdateUserData
-  ): Promise<{
-    id: number;
-    name: string;
-    email: string;
-    phone: string;
-    role: string;
-  }> {
-    this.validationService.validateNotEmpty(updateData);
+  async updateUser(userId: number, updateData: UpdateUserData): Promise<UserWithoutPassword> {
+    this.validationService.validateNotEmpty(updateData as unknown as Record<string, unknown>);
 
     const user = await this.getUserById(userId);
 
@@ -101,8 +88,10 @@ export class UserService {
       });
 
       if (existingUser) {
-        logger.warn(`Update failed - email already in use: ${updateData.email}`);
-        throw new AppError(400, 'Email already in use');
+        Logger.warn('Update failed: Email already in use', {
+          email: updateData.email,
+        });
+        throw new ConflictError('Email already in use');
       }
     }
 
@@ -110,7 +99,10 @@ export class UserService {
 
     const updatedUser = await this.userRepository.save(user);
 
-    logger.info(`User profile updated: ${updatedUser.email}`, { userId: updatedUser.id });
+    Logger.info('User profile updated', {
+      userId: updatedUser.id,
+      email: updatedUser.email,
+    });
 
     return {
       id: updatedUser.id,
@@ -121,15 +113,9 @@ export class UserService {
     };
   }
 
-  async getCurrentUser(req: AuthRequest): Promise<{
-    id: number;
-    name: string;
-    email: string;
-    phone: string;
-    role: string;
-  }> {
+  async getCurrentUser(req: AuthRequest): Promise<UserWithoutPassword> {
     if (!req.userId) {
-      throw new AppError(401, 'User not authenticated');
+      throw new UnauthorizedError('User not authenticated');
     }
 
     const user = await this.getUserById(req.userId);
@@ -143,3 +129,5 @@ export class UserService {
     };
   }
 }
+
+export { UserWithoutPassword } from '../../../types';

@@ -1,16 +1,12 @@
 import { AppDataSource } from '../../../config/database';
 import { OrderModel } from '../../orders/models/order-model';
-import { OrderStatus } from '../../../types/enums';
-import { UserRole } from '../../../types/enums';
-import { AppError } from '../../../middleware/error-middleware';
+import { OrderStatus } from '../../../types';
+import { Logger } from '../../../utils';
 
 export class StatisticsService {
   private orderRepository = AppDataSource.getRepository(OrderModel);
 
-  async getDailyOrderCount(userRole?: string): Promise<number> {
-    if (userRole !== UserRole.MANAGER) {
-      throw new AppError(403, 'Insufficient permissions');
-    }
+  async getDailyOrderCount(): Promise<number> {
     const today = new Date();
     const startDate = new Date(today);
     startDate.setHours(0, 0, 0, 0);
@@ -32,6 +28,11 @@ export class StatisticsService {
       .andWhere('order.createdAt >= :startDate', { startDate })
       .andWhere('order.createdAt < :endDate', { endDate })
       .getCount();
+
+    Logger.debug('Daily order count calculated', {
+      count: result,
+      date: today.toISOString(),
+    });
 
     return result;
   }

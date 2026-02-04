@@ -1,8 +1,19 @@
 import { AppDataSource } from '../../../config/database';
 import { OrderModel } from '../../orders/models/order-model';
-import { OrderStatus } from '../../../types/enums';
-import { AppError } from '../../../middleware/error-middleware';
+import { OrderStatus } from '../../../types';
+import { NotFoundError, Logger } from '../../../utils';
 import { ValidationService } from '../../../utils/validation-service';
+
+export interface DeliveryOrder {
+  id: number;
+  userId: number;
+  originZipCode: string;
+  destinationZipCode: string;
+  senderName: string;
+  senderPhone: string;
+  status: OrderStatus;
+  createdAt: Date;
+}
 
 export class DeliveryService {
   private orderRepository = AppDataSource.getRepository(OrderModel);
@@ -12,13 +23,13 @@ export class DeliveryService {
     this.validationService = validationService || new ValidationService();
   }
 
-  async getDeliveryOrders(): Promise<any[]> {
+  async getDeliveryOrders(): Promise<DeliveryOrder[]> {
     const orders = await this.orderRepository.find({
       where: { status: OrderStatus.PAID },
       relations: ['user'],
     });
 
-    const deliveryOrders = orders.map((order: any) => ({
+    const deliveryOrders: DeliveryOrder[] = orders.map((order) => ({
       id: order.id,
       userId: order.userId,
       originZipCode: order.originZipCode,
@@ -32,12 +43,8 @@ export class DeliveryService {
     return deliveryOrders;
   }
 
-  async getDeliveryOrderById(orderId: number | string): Promise<any> {
-    const parsedOrderId = typeof orderId === 'string' ? parseInt(orderId, 10) : orderId;
-
-    if (isNaN(parsedOrderId)) {
-      throw new AppError(400, 'Invalid order ID');
-    }
+  async getDeliveryOrderById(orderId: number | string): Promise<DeliveryOrder> {
+    const parsedOrderId = this.validationService.validateOrderIdValue(orderId);
 
     const order = await this.orderRepository.findOne({
       where: { id: parsedOrderId },
@@ -45,7 +52,7 @@ export class DeliveryService {
     });
 
     if (!order) {
-      throw new AppError(404, 'Order not found');
+      throw new NotFoundError('Order not found');
     }
 
     return {
@@ -53,32 +60,36 @@ export class DeliveryService {
       userId: order.userId,
       originZipCode: order.originZipCode,
       destinationZipCode: order.destinationZipCode,
-      senderName: (order as any).user?.name || '',
-      senderPhone: (order as any).user?.phone || '',
+      senderName: order.user?.name || '',
+      senderPhone: order.user?.phone || '',
       status: order.status,
       createdAt: order.createdAt,
     };
   }
 
   async updateOrderStatus(orderId: number | string, status: string): Promise<OrderModel> {
-    const parsedOrderId = typeof orderId === 'string' ? parseInt(orderId, 10) : orderId;
-
-    if (isNaN(parsedOrderId)) {
-      throw new AppError(400, 'Invalid order ID');
-    }
+    const parsedOrderId = this.validationService.validateOrderIdValue(orderId);
 
     this.validationService.validateRequiredFields({ status }, ['status']);
+    this.validationService.validateOrderStatus(status);
 
     const order = await this.orderRepository.findOne({
       where: { id: parsedOrderId },
     });
 
     if (!order) {
-      throw new AppError(404, 'Order not found');
+      throw new NotFoundError('Order not found');
     }
 
-    order.status = status as any;
+    order.status = status as OrderStatus;
 
-    return this.orderRepository.save(order);
+    const updatedOrder = await this.orderRepository.save(order);
+
+    Logger.info('Order status updated', {
+      orderId: updatedOrder.id,
+      status: updatedOrder.status,
+    });
+
+    return updatedOrder;
   }
 }

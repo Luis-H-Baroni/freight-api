@@ -1,6 +1,6 @@
 import { ExternalApiService } from './external-api-service';
-import { FreightType } from '../../../types/enums';
-import { AppError } from '../../../middleware/error-middleware';
+import { FreightType } from '../../../types';
+import { ValidationError, InternalServerError } from '../../../utils';
 import { ValidationService } from '../../../utils/validation-service';
 
 export interface CalculateFreightRequest {
@@ -49,14 +49,23 @@ export class FreightService {
       'weight',
       'freightType',
     ];
-    this.validationService.validateRequiredFields(request, requiredFields);
+    this.validationService.validateRequiredFields(
+      request as unknown as Record<string, unknown>,
+      requiredFields
+    );
 
-    if (!request.weight || request.weight <= 0) {
-      throw new AppError(400, 'Weight must be greater than 0');
+    if (request.weight <= 0) {
+      throw new ValidationError('Weight must be greater than 0', {
+        weight: request.weight,
+      });
     }
 
-    if (!request.freightType || !Object.values(FreightType).includes(request.freightType)) {
-      throw new AppError(400, 'Invalid freight type');
+    const validFreightTypes = Object.values(FreightType);
+    if (!validFreightTypes.includes(request.freightType)) {
+      throw new ValidationError('Invalid freight type', {
+        freightType: request.freightType,
+        validTypes: validFreightTypes,
+      });
     }
 
     const originData = await this.externalApiService.validateZipCode(request.originZipCode);
@@ -71,8 +80,8 @@ export class FreightService {
 
     const price = this.calculatePrice(distance, request.weight, request.freightType);
 
-    if (!price) {
-      throw new AppError(500, 'Failed to calculate freight price');
+    if (price <= 0) {
+      throw new InternalServerError('Failed to calculate freight price');
     }
 
     return {
@@ -98,13 +107,13 @@ export class FreightService {
   }
 
   private calculatePrice(distance: number, weight: number, freightType: FreightType): number {
-    if (freightType === FreightType.Normal) {
-      return distance * weight + FreightService.NORMAL_RATE;
-    } else if (freightType === FreightType.Sedex) {
-      return distance * weight + FreightService.SEDEX_RATE;
-    } else if (freightType === FreightType.Sedex10) {
-      return distance * weight + FreightService.SEDEX10_RATE;
-    }
-    return 0;
+    const rate =
+      freightType === FreightType.Normal
+        ? FreightService.NORMAL_RATE
+        : freightType === FreightType.Sedex
+          ? FreightService.SEDEX_RATE
+          : FreightService.SEDEX10_RATE;
+
+    return distance * weight + rate;
   }
 }

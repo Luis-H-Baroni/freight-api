@@ -1,7 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
-import { UserService } from '../services/user-service';
-import { RegisterUserData, UpdateUserData } from '../services/user-service';
+import {
+  UserService,
+  RegisterUserData,
+  UpdateUserData,
+  UserWithoutPassword,
+} from '../services/user-service';
 import { AuthRequest } from '../../../middleware/auth-middleware';
+import { sendSuccess } from '../../../utils/response-helpers';
+import { UnauthorizedError } from '../../../utils/errors';
 
 export class UserController {
   private userService: UserService;
@@ -14,9 +20,9 @@ export class UserController {
     try {
       const userData: RegisterUserData = req.body;
 
-      const user = await this.userService.registerUser(userData);
+      const user: UserWithoutPassword = await this.userService.registerUser(userData);
 
-      res.status(201).json(user);
+      sendSuccess(res, user, 201, 'User registered successfully');
     } catch (error) {
       next(error);
     }
@@ -24,9 +30,9 @@ export class UserController {
 
   async getCurrentUser(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
-      const user = await this.userService.getCurrentUser(req);
+      const user: UserWithoutPassword = await this.userService.getCurrentUser(req);
 
-      res.status(200).json(user);
+      sendSuccess(res, user, 200);
     } catch (error) {
       next(error);
     }
@@ -35,15 +41,14 @@ export class UserController {
   async updateUser(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.userId) {
-        res.status(401).json({ error: 'User not authenticated' });
-        return;
+        throw new UnauthorizedError('User not authenticated');
       }
 
       const updateData: UpdateUserData = req.body;
 
-      const user = await this.userService.updateUser(req.userId, updateData);
+      const user: UserWithoutPassword = await this.userService.updateUser(req.userId, updateData);
 
-      res.status(200).json(user);
+      sendSuccess(res, user, 200, 'User updated successfully');
     } catch (error) {
       next(error);
     }

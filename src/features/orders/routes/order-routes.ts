@@ -10,7 +10,11 @@ export const createOrderRoutes = (
   router.post('/', authenticate, orderController.createOrder.bind(orderController));
   router.get('/', authenticate, orderController.getOrders.bind(orderController));
   router.get('/:id', authenticate, orderController.getOrderById.bind(orderController));
-  router.put('/:id/status', authenticate, orderController.updateOrderStatus.bind(orderController));
+  router.patch(
+    '/:id/status',
+    authenticate,
+    orderController.updateOrderStatus.bind(orderController)
+  );
 
   return router;
 };

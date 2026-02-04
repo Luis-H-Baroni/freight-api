@@ -1,6 +1,8 @@
 import { Response, NextFunction } from 'express';
 import { DeliveryService } from '../services/delivery-service';
 import { AuthRequest } from '../../../middleware/auth-middleware';
+import { sendSuccess } from '../../../utils/response-helpers';
+import { UnauthorizedError } from '../../../utils/errors';
 
 export class DeliveryController {
   private deliveryService: DeliveryService;
@@ -12,13 +14,12 @@ export class DeliveryController {
   async getDeliveryOrders(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.userId) {
-        res.status(401).json({ error: 'User not authenticated' });
-        return;
+        throw new UnauthorizedError('User not authenticated');
       }
 
       const orders = await this.deliveryService.getDeliveryOrders();
 
-      res.status(200).json(orders);
+      sendSuccess(res, orders, 200);
     } catch (error) {
       next(error);
     }
@@ -27,15 +28,14 @@ export class DeliveryController {
   async getDeliveryOrderById(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.userId) {
-        res.status(401).json({ error: 'User not authenticated' });
-        return;
+        throw new UnauthorizedError('User not authenticated');
       }
 
       const orderId = req.params.id;
 
       const order = await this.deliveryService.getDeliveryOrderById(orderId);
 
-      res.status(200).json(order);
+      sendSuccess(res, order, 200);
     } catch (error) {
       next(error);
     }
@@ -44,8 +44,7 @@ export class DeliveryController {
   async updateOrderStatus(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.userId) {
-        res.status(401).json({ error: 'User not authenticated' });
-        return;
+        throw new UnauthorizedError('User not authenticated');
       }
 
       const orderId = req.params.id;
@@ -53,7 +52,7 @@ export class DeliveryController {
 
       const order = await this.deliveryService.updateOrderStatus(orderId, status);
 
-      res.status(200).json(order);
+      sendSuccess(res, order, 200, 'Order status updated successfully');
     } catch (error) {
       next(error);
     }

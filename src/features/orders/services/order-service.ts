@@ -1,11 +1,10 @@
 import { AppDataSource } from '../../../config/database';
 import { OrderModel } from '../models/order-model';
 import { FreightService } from '../../freight/services/freight-service';
-import { FreightType } from '../../../types/enums';
-import { OrderStatus } from '../../../types/enums';
-import { AppError } from '../../../middleware/error-middleware';
-import { logger } from '../../../utils/logger';
+import { FreightType, OrderStatus } from '../../../types';
+import { NotFoundError, Logger } from '../../../utils';
 import { ValidationService } from '../../../utils/validation-service';
+import { UserService } from '../../users/services/user-service';
 
 export interface CreateOrderData {
   originZipCode: string;
@@ -16,12 +15,18 @@ export interface CreateOrderData {
 
 export class OrderService {
   private orderRepository = AppDataSource.getRepository(OrderModel);
+  private userService: UserService;
   private freightService: FreightService;
   private validationService: ValidationService;
 
-  constructor(freightService?: FreightService, validationService?: ValidationService) {
+  constructor(
+    freightService?: FreightService,
+    validationService?: ValidationService,
+    userService?: UserService
+  ) {
     this.freightService = freightService || new FreightService();
     this.validationService = validationService || new ValidationService();
+    this.userService = userService || new UserService();
   }
 
   async createOrder(userId: number, orderData: CreateOrderData): Promise<OrderModel> {
@@ -31,13 +36,22 @@ export class OrderService {
       'weight',
       'freightType',
     ];
-    this.validationService.validateRequiredFields(orderData, requiredFields);
+    this.validationService.validateRequiredFields(
+      orderData as unknown as Record<string, unknown>,
+      requiredFields
+    );
+
+    const existingUser = await this.userService.getUserById(userId);
+    if (!existingUser) {
+      Logger.warn('User not found when creating order', { userId });
+      throw new NotFoundError('User not found');
+    }
 
     const freightCalculation = await this.freightService.calculateFreight(orderData);
     const weight =
-      typeof freightCalculation.weight === 'string'
-        ? parseFloat(freightCalculation.weight)
-        : freightCalculation.weight;
+      typeof freightCalculation.weight === 'number'
+        ? freightCalculation.weight
+        : parseFloat(freightCalculation.weight);
 
     const order = this.orderRepository.create({
       userId,
@@ -52,7 +66,7 @@ export class OrderService {
 
     const savedOrder = await this.orderRepository.save(order);
 
-    logger.info(`New order created`, {
+    Logger.info('New order created', {
       orderId: savedOrder.id,
       userId,
       price: savedOrder.price,
@@ -65,28 +79,27 @@ export class OrderService {
   async getOrdersByUserId(userId: number): Promise<OrderModel[]> {
     const orders = await this.orderRepository.find({
       where: { userId },
-      order: { createdAt: 'DESC' },
+      order: { createdAt: 'DESC' as 'ASC' | 'DESC' },
     });
 
-    logger.debug(`Fetched ${orders.length} orders for user`, { userId });
+    Logger.debug('Fetched orders for user', {
+      userId,
+      count: orders.length,
+    });
 
     return orders;
   }
 
   async getOrderById(userId: number, orderId: string | number): Promise<OrderModel> {
-    const parsedOrderId = typeof orderId === 'string' ? parseInt(orderId) : orderId;
-
-    if (isNaN(parsedOrderId)) {
-      throw new AppError(400, 'Invalid order ID');
-    }
+    const parsedOrderId = this.validationService.validateOrderIdValue(orderId);
 
     const order = await this.orderRepository.findOne({
       where: { id: parsedOrderId, userId },
     });
 
     if (!order) {
-      logger.warn(`Order not found`, { orderId: parsedOrderId, userId });
-      throw new AppError(404, 'Order not found');
+      Logger.warn('Order not found', { orderId: parsedOrderId, userId });
+      throw new NotFoundError('Order not found');
     }
 
     return order;
@@ -98,6 +111,7 @@ export class OrderService {
     status: string
   ): Promise<OrderModel> {
     this.validationService.validateRequiredFields({ status }, ['status']);
+    this.validationService.validateOrderStatus(status);
 
     const order = await this.getOrderById(userId, orderId);
 
@@ -105,7 +119,11 @@ export class OrderService {
 
     const updatedOrder = await this.orderRepository.save(order);
 
-    logger.info(`Order status updated`, { orderId, userId, status: updatedOrder.status });
+    Logger.info('Order status updated', {
+      orderId,
+      userId,
+      status: updatedOrder.status,
+    });
 
     return updatedOrder;
   }

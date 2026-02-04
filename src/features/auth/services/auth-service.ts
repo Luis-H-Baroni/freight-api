@@ -2,9 +2,9 @@ import bcrypt from 'bcryptjs';
 import { AppDataSource } from '../../../config/database';
 import { UserModel } from '../../users/models/user-model';
 import { jwtConfig } from '../../../config/jwt-config';
-import { AppError } from '../../../middleware/error-middleware';
-import { logger } from '../../../utils/logger';
+import { UnauthorizedError, Logger } from '../../../utils';
 import { ValidationService } from '../../../utils/validation-service';
+import { UserRole, JwtPayload } from '../../../types';
 
 export interface LoginCredentials {
   identifier: string;
@@ -17,7 +17,7 @@ export interface AuthResponse {
   user: {
     id: number;
     name: string;
-    role: string;
+    role: UserRole;
   };
 }
 
@@ -30,31 +30,41 @@ export class AuthService {
   }
 
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
-    this.validationService.validateRequiredFields(credentials, ['identifier', 'password', 'type']);
+    this.validationService.validateRequiredFields(
+      credentials as unknown as Record<string, unknown>,
+      ['identifier', 'password', 'type']
+    );
     this.validationService.validateAuthType(credentials.type);
 
     const user = await this.userRepository.findOne({ where: { email: credentials.identifier } });
 
     if (!user) {
-      logger.warn(`Login failed for user: ${credentials.identifier}`, {
+      Logger.warn('Login failed: User not found', {
         identifier: credentials.identifier,
       });
-      throw new AppError(401, 'Invalid credentials');
+      throw new UnauthorizedError('Invalid credentials');
     }
 
     const isPasswordValid = await bcrypt.compare(credentials.password, user.password);
 
     if (!isPasswordValid) {
-      logger.warn(`Invalid password for user: ${user.email}`, { userId: user.id });
-      throw new AppError(401, 'Invalid credentials');
+      Logger.warn('Login failed: Invalid password', {
+        userId: user.id,
+      });
+      throw new UnauthorizedError('Invalid credentials');
     }
 
-    const token = jwtConfig.signToken({
+    const payload: JwtPayload = {
       id: user.id,
       role: user.role,
-    });
+    };
 
-    logger.info(`User logged in: ${user.email}`, { userId: user.id, role: user.role });
+    const token = jwtConfig.signToken(payload);
+
+    Logger.info('User logged in successfully', {
+      userId: user.id,
+      role: user.role,
+    });
 
     return {
       token,

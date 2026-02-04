@@ -1,9 +1,7 @@
 import { AppDataSource } from '../../../config/database';
 import { OrderModel } from '../../orders/models/order-model';
-import { PaymentMethod } from '../../../types/enums';
-import { OrderStatus } from '../../../types/enums';
-import { AppError } from '../../../middleware/error-middleware';
-import { logger } from '../../../utils/logger';
+import { PaymentMethod, OrderStatus } from '../../../types';
+import { ValidationError, NotFoundError, Logger } from '../../../utils';
 import { ValidationService } from '../../../utils/validation-service';
 
 export interface ProcessPaymentData {
@@ -20,32 +18,32 @@ export class PaymentService {
   }
 
   async processPayment(userId: number, paymentData: ProcessPaymentData): Promise<OrderModel> {
-    this.validationService.validateRequiredFields(paymentData, ['orderId', 'paymentMethod']);
+    this.validationService.validateRequiredFields(
+      paymentData as unknown as Record<string, unknown>,
+      ['orderId', 'paymentMethod']
+    );
 
-    const orderId =
-      typeof paymentData.orderId === 'string'
-        ? parseInt(paymentData.orderId, 10)
-        : paymentData.orderId;
-
-    if (isNaN(orderId)) {
-      throw new AppError(400, 'Invalid order ID');
-    }
+    const orderId = this.validationService.validateOrderIdValue(paymentData.orderId);
 
     const order = await this.orderRepository.findOne({
       where: { id: orderId, userId },
     });
 
     if (!order) {
-      logger.warn(`Payment failed - order not found`, { orderId, userId });
-      throw new AppError(404, 'Order not found');
+      Logger.warn('Payment failed: Order not found', { orderId, userId });
+      throw new NotFoundError('Order not found');
     }
 
-    if (order.status !== OrderStatus.PENDING && order.status !== OrderStatus.CONFIRMED) {
-      logger.warn(`Payment failed - invalid order status`, {
+    const payableStatuses = [OrderStatus.PENDING, OrderStatus.CONFIRMED];
+    if (!payableStatuses.includes(order.status)) {
+      Logger.warn('Payment failed: Invalid order status', {
         orderId,
         status: order.status,
       });
-      throw new AppError(400, 'Order cannot be paid');
+      throw new ValidationError('Order cannot be paid', {
+        currentStatus: order.status,
+        payableStatuses,
+      });
     }
 
     order.status = OrderStatus.PAID;
@@ -53,7 +51,7 @@ export class PaymentService {
 
     const paidOrder = await this.orderRepository.save(order);
 
-    logger.info(`Payment processed successfully`, {
+    Logger.info('Payment processed successfully', {
       orderId: paidOrder.id,
       userId,
       paymentMethod: paidOrder.paymentMethod,

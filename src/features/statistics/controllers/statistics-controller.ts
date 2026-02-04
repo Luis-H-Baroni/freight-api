@@ -1,6 +1,8 @@
 import { Response, NextFunction } from 'express';
 import { StatisticsService } from '../services/statistics-service';
 import { AuthRequest } from '../../../middleware/auth-middleware';
+import { sendSuccess } from '../../../utils/response-helpers';
+import { UnauthorizedError } from '../../../utils/errors';
 
 export class StatisticsController {
   private statisticsService: StatisticsService;
@@ -12,16 +14,19 @@ export class StatisticsController {
   async getDailyOrderCount(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.userId) {
-        res.status(401).json({ error: 'User not authenticated' });
-        return;
+        throw new UnauthorizedError('User not authenticated');
       }
 
-      const dailyCount = await this.statisticsService.getDailyOrderCount(req.userRole);
+      const dailyCount = await this.statisticsService.getDailyOrderCount();
 
-      res.status(200).json({
-        date: new Date().toISOString().split('T')[0],
-        totalOrders: dailyCount,
-      });
+      sendSuccess(
+        res,
+        {
+          date: new Date().toISOString().split('T')[0],
+          totalOrders: dailyCount,
+        },
+        200
+      );
     } catch (error) {
       next(error);
     }

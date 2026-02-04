@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { AuthService } from '../services/auth-service';
+import { AuthService, AuthResponse } from '../services/auth-service';
+import { sendSuccess } from '../../../utils/response-helpers';
 
 export interface LoginRequest {
   identifier: string;
@@ -18,9 +19,9 @@ export class AuthController {
     try {
       const { identifier, password, type } = req.body as LoginRequest;
 
-      const result = await this.authService.login({ identifier, password, type });
+      const result: AuthResponse = await this.authService.login({ identifier, password, type });
 
-      res.status(200).json(result);
+      sendSuccess(res, result, 200, 'Login successful');
     } catch (error) {
       next(error);
     }

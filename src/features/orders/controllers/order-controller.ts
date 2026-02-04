@@ -1,6 +1,8 @@
 import { Response, NextFunction } from 'express';
 import { OrderService, CreateOrderData } from '../services/order-service';
 import { AuthRequest } from '../../../middleware/auth-middleware';
+import { sendSuccess } from '../../../utils/response-helpers';
+import { UnauthorizedError } from '../../../utils/errors';
 
 export class OrderController {
   private orderService: OrderService;
@@ -12,15 +14,14 @@ export class OrderController {
   async createOrder(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.userId) {
-        res.status(401).json({ error: 'User not authenticated' });
-        return;
+        throw new UnauthorizedError('User not authenticated');
       }
 
       const orderData: CreateOrderData = req.body;
 
       const order = await this.orderService.createOrder(req.userId, orderData);
 
-      res.status(201).json(order);
+      sendSuccess(res, order, 201, 'Order created successfully');
     } catch (error) {
       next(error);
     }
@@ -29,13 +30,12 @@ export class OrderController {
   async getOrders(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.userId) {
-        res.status(401).json({ error: 'User not authenticated' });
-        return;
+        throw new UnauthorizedError('User not authenticated');
       }
 
       const orders = await this.orderService.getOrdersByUserId(req.userId);
 
-      res.status(200).json(orders);
+      sendSuccess(res, orders, 200);
     } catch (error) {
       next(error);
     }
@@ -44,13 +44,12 @@ export class OrderController {
   async getOrderById(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.userId) {
-        res.status(401).json({ error: 'User not authenticated' });
-        return;
+        throw new UnauthorizedError('User not authenticated');
       }
 
       const order = await this.orderService.getOrderById(req.userId, req.params.id);
 
-      res.status(200).json(order);
+      sendSuccess(res, order, 200);
     } catch (error) {
       next(error);
     }
@@ -59,15 +58,14 @@ export class OrderController {
   async updateOrderStatus(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.userId) {
-        res.status(401).json({ error: 'User not authenticated' });
-        return;
+        throw new UnauthorizedError('User not authenticated');
       }
 
       const { status } = req.body;
 
       const order = await this.orderService.updateOrderStatus(req.userId, req.params.id, status);
 
-      res.status(200).json(order);
+      sendSuccess(res, order, 200, 'Order status updated successfully');
     } catch (error) {
       next(error);
     }
