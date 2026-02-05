@@ -1,37 +1,37 @@
 # Freight API
 
-API REST para sistema de cálculo de frete, gerenciamento de pedidos, pagamentos e entregas.
+A REST API for shipping cost calculation, order management, payment processing, and delivery tracking. The system integrates with external APIs to calculate distances between Brazilian postal codes (CEP), manage user accounts for customers, managers, and delivery drivers, process payments, provide order tracking and employee time clock functionality.
 
-## Pré-requisitos
+## Prerequisites
 
-- Node.js 20 ou superior
+- Node.js 20 or higher
 - PostgreSQL
 - npm ou yarn
 
-## Instalação
+## Installation
 
-1. Clone o repositório:
+1. Clone the repository:
 
 ```bash
 git clone https://github.com/Luis-H-Baroni/freight-api.git
 cd freight-api
 ```
 
-2. Instale as dependências:
+2. Install dependencies:
 
 ```bash
 npm install
 ```
 
-## Configuração
+## Configuration
 
-1. Copie o arquivo de exemplo de variáveis de ambiente:
+1. Copy the environment variables example file:
 
 ```bash
 cp .env.example .env
 ```
 
-2. Edite o arquivo `.env` com suas configurações:
+2. Edit the `.env` file with your settings:
 
 ```
 PORT=3000
@@ -53,94 +53,96 @@ BRASIL_API_URL=https://brasilapi.com.br
 OSRM_API_URL=http://router.project-osrm.org
 ```
 
-## Banco de Dados
+## Run the Application
 
-### Executar migrações
+### Docker Compose
 
-Para criar as tabelas no banco de dados:
+```bash
+docker-compose up
+```
+
+The API will be available at `http://localhost:3000`
+
+## Database
+
+### Run migrations
+
+To create tables in the database:
 
 ```bash
 npm run typeorm migration:run -- -d src/config/database.ts
 ```
 
-Para reverter a última migração:
+To revert the last migration:
 
 ```bash
 npm run typeorm migration:revert -- -d src/config/database.ts
 ```
 
-## Executar a Aplicação
+## Tests
 
-### Modo Desenvolvimento
-
-```bash
-npm run dev
-```
-
-### Modo Produção
-
-```bash
-npm run build
-npm start
-```
-
-A API estará disponível em `http://localhost:3000`
-
-## Testes
-
-### Executar todos os testes
+### Run all tests
 
 ```bash
 npm test
 ```
 
-### Executar testes em modo watch
+### Run tests in watch mode
 
 ```bash
 npm run test:watch
 ```
 
-### Gerar relatório de cobertura
+### Generate coverage report
 
 ```bash
 npm run test:coverage
 ```
 
-## Scripts Disponíveis
+## Available Scripts
 
-- `npm run build` - Compila o código TypeScript
-- `npm start` - Inicia o servidor em produção
-- `npm run dev` - Inicia o servidor em desenvolvimento
-- `npm test` - Executa os testes
-- `npm run test:watch` - Executa testes em modo watch
-- `npm run test:coverage` - Gera relatório de cobertura de testes
-- `npm run lint` - Verifica problemas de código com ESLint
-- `npm run lint:fix` - Corrige automaticamente problemas de ESLint
-- `npm run format` - Verifica formatação do código com Prettier
-- `npm run format:fix` - Formata automaticamente o código com Prettier
-- `npm run typeorm` - Executa comandos do TypeORM
+- `npm run build` - Compile TypeScript code
+- `npm start` - Start server in production
+- `npm run dev` - Start server in development
+- `npm test` - Run tests
+- `npm run test:watch` - Run tests in watch mode
+- `npm run test:coverage` - Generate test coverage report
+- `npm run lint` - Check code issues with ESLint
+- `npm run lint:fix` - Automatically fix ESLint issues
+- `npm run format` - Check code formatting with Prettier
+- `npm run format:fix` - Automatically format code with Prettier
+- `npm run typeorm` - Run TypeORM commands
 
-## Tecnologias
+## Technologies
 
 - TypeScript
 - Node.js + Express
 - PostgreSQL
 - TypeORM
 - JWT (JSON Web Tokens)
-- Jest (testes)
-- ESLint + Prettier (qualidade de código)
+- Swagger UI (API documentation)
+- Jest (tests)
+- ESLint + Prettier (code quality)
+
+## API Documentation
+
+Interactive API documentation is available via Swagger UI:
+
+```
+http://localhost:3000/api-docs
+```
 
 ## API Endpoints
 
-A API possui os seguintes recursos principais:
+The API has following main resources:
 
-- **Autenticação** - Login para usuários e funcionários
-- **Usuários** - CRUD de usuários
-- **Pedidos** - Gerenciamento de pedidos de frete
-- **Cálculo de Frete** - Cálculo de distância e preço
-- **Pagamentos** - Processamento de pagamentos
-- **Entregas** - Controle de entregas
-- **Ponto Eletrônico** - Registro de ponto dos funcionários
-- **Estatísticas** - Relatórios e métricas
+- **Authentication** - Login for users and employees
+- **Users** - User CRUD operations
+- **Orders** - Freight order management
+- **Freight Calculation** - Distance and price calculation
+- **Payments** - Payment processing
+- **Deliveries** - Delivery control
+- **Time Clock** - Employee time clock registration
+- **Statistics** - Reports and metrics
 
-** A API externa Brasil API /cep/v2 não está retornando as coordenadas de longitude e latitude. **
+** Note: The external Brasil API /cep/v2 endpoint is not returning longitude and latitude coordinates. **
