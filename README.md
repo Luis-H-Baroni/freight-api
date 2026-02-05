@@ -73,6 +73,12 @@ To create tables in the database:
 npm run typeorm migration:run -- -d src/config/database.ts
 ```
 
+Or using typeorm-cli sync:
+
+```bash
+npm run typeorm schema:sync
+```
+
 To revert the last migration:
 
 ```bash
