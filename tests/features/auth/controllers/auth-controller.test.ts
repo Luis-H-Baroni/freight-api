@@ -50,8 +50,12 @@ describe('AuthController', () => {
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
-        token: 'jwt_token',
-        user: { id: 1, name: 'John Doe', role: 'user' },
+        success: true,
+        data: {
+          token: 'jwt_token',
+          user: { id: 1, name: 'John Doe', role: 'user' },
+        },
+        message: 'Login successful',
       });
     });
 
@@ -72,8 +76,12 @@ describe('AuthController', () => {
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
-        token: 'jwt_token',
-        user: { id: 1, name: 'Jane Smith', role: 'manager' },
+        success: true,
+        data: {
+          token: 'jwt_token',
+          user: { id: 1, name: 'Jane Smith', role: 'manager' },
+        },
+        message: 'Login successful',
       });
     });
 

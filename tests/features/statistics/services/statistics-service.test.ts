@@ -1,7 +1,5 @@
 import { StatisticsService } from '../../../../src/features/statistics/services/statistics-service';
 import { AppDataSource } from '../../../../src/config/database';
-import { AppError } from '../../../../src/middleware/error-middleware';
-import { UserRole } from '../../../../src/types/enums';
 
 jest.mock('../../../../src/config/database', () => ({
   AppDataSource: {
@@ -44,7 +42,7 @@ describe('StatisticsService', () => {
 
       mockOrderRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
 
-      const result = await statisticsService.getDailyOrderCount('manager');
+      const result = await statisticsService.getDailyOrderCount();
 
       expect(result).toBe(3);
       expect(mockOrderRepository.createQueryBuilder).toHaveBeenCalledWith('order');
@@ -62,24 +60,10 @@ describe('StatisticsService', () => {
 
       mockOrderRepository.createQueryBuilder.mockReturnValue(mockQueryBuilder);
 
-      const result = await statisticsService.getDailyOrderCount('manager');
+      const result = await statisticsService.getDailyOrderCount();
 
       expect(result).toBe(1);
       expect(mockOrderRepository.createQueryBuilder).toHaveBeenCalledWith('order');
-    });
-
-    it('should throw AppError for insufficient permissions', async () => {
-      await expect(statisticsService.getDailyOrderCount('user')).rejects.toThrow(AppError);
-      await expect(statisticsService.getDailyOrderCount('user')).rejects.toThrow(
-        'Insufficient permissions'
-      );
-    });
-
-    it('should throw AppError for no role', async () => {
-      await expect(statisticsService.getDailyOrderCount(undefined)).rejects.toThrow(AppError);
-      await expect(statisticsService.getDailyOrderCount(undefined)).rejects.toThrow(
-        'Insufficient permissions'
-      );
     });
   });
 });

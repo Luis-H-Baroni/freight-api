@@ -1,8 +1,8 @@
 import { AuthService, LoginCredentials } from '../../../../src/features/auth/services/auth-service';
 import { AppDataSource } from '../../../../src/config/database';
 import { UserModel } from '../../../../src/features/users/models/user-model';
-import { AppError } from '../../../../src/middleware/error-middleware';
-import { UserRole } from '../../../../src/types/enums';
+import { ValidationError, UnauthorizedError } from '../../../../src/utils/errors';
+import { UserRole } from '../../../../src/types';
 import * as bcrypt from 'bcryptjs';
 
 jest.mock('../../../../src/config/database', () => ({
@@ -68,7 +68,7 @@ describe('AuthService', () => {
       mockUserRepository.findOne.mockResolvedValue(null);
 
       await expect(authService.login(credentials)).rejects.toThrow(
-        new AppError(401, 'Invalid credentials')
+        new UnauthorizedError('Invalid credentials')
       );
     });
 
@@ -88,7 +88,7 @@ describe('AuthService', () => {
       (bcrypt.compare as jest.Mock).mockResolvedValue(false);
 
       await expect(authService.login(credentials)).rejects.toThrow(
-        new AppError(401, 'Invalid credentials')
+        new UnauthorizedError('Invalid credentials')
       );
     });
 

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { StatisticsController } from '../../../../src/features/statistics/controllers/statistics-controller';
+import { ValidationError, AppError, UnauthorizedError } from '../../../../src/utils/errors';
 
 jest.mock('../../../../src/features/statistics/services/statistics-service');
 
@@ -44,8 +45,11 @@ describe('StatisticsController', () => {
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
-        date: expect.any(String),
-        totalOrders: 5,
+        success: true,
+        data: expect.objectContaining({
+          date: expect.any(String),
+          totalOrders: 5,
+        }),
       });
     });
 
@@ -54,23 +58,22 @@ describe('StatisticsController', () => {
 
       await statisticsController.getDailyOrderCount(mockReq as any, mockRes as Response, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(401);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'User not authenticated' });
+      expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
+      expect(mockRes.status).not.toHaveBeenCalled();
     });
 
     it('should pass error to next for insufficient permissions', async () => {
       (mockReq as any).userRole = 'user';
 
-      const { AppError } = require('../../../../src/middleware/error-middleware');
       mockStatisticsService.getDailyOrderCount.mockRejectedValue(
-        new AppError(403, 'Insufficient permissions')
+        new ValidationError('Insufficient permissions')
       );
 
       await statisticsController.getDailyOrderCount(mockReq as any, mockRes as Response, mockNext);
 
       expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
       expect((mockNext as any).mock.calls[0][0].message).toBe('Insufficient permissions');
-      expect((mockNext as any).mock.calls[0][0].statusCode).toBe(403);
+      expect((mockNext as any).mock.calls[0][0].statusCode).toBe(400);
     });
   });
 });

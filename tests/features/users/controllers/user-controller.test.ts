@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { UserController } from '../../../../src/features/users/controllers/user-controller';
 import { AuthRequest } from '../../../../src/middleware/auth-middleware';
+import { UnauthorizedError } from '../../../../src/utils/errors';
 
 describe('UserController', () => {
   let userController: UserController;
@@ -52,9 +53,13 @@ describe('UserController', () => {
 
       expect(mockRes.status).toHaveBeenCalledWith(201);
       expect(mockRes.json).toHaveBeenCalledWith({
-        id: 1,
-        ...userData,
-        role: 'user',
+        success: true,
+        data: {
+          id: 1,
+          ...userData,
+          role: 'user',
+        },
+        message: 'User registered successfully',
       });
     });
 
@@ -96,7 +101,10 @@ describe('UserController', () => {
       );
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
-      expect(mockRes.json).toHaveBeenCalled();
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: expect.any(Object),
+      });
     });
 
     it('should pass errors to error middleware', async () => {
@@ -139,7 +147,17 @@ describe('UserController', () => {
       await userController.updateUser(mockAuthReq as AuthRequest, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
-      expect(mockRes.json).toHaveBeenCalled();
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: {
+          id: 1,
+          name: 'Jane Doe',
+          email: 'john@example.com',
+          phone: '9876543210',
+          role: 'user',
+        },
+        message: 'User updated successfully',
+      });
     });
 
     it('should return 401 if user not authenticated', async () => {
@@ -151,8 +169,8 @@ describe('UserController', () => {
 
       await userController.updateUser(mockAuthReq as AuthRequest, mockRes as Response, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(401);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'User not authenticated' });
+      expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
+      expect(mockRes.status).not.toHaveBeenCalled();
     });
 
     it('should pass error to next for no fields to update', async () => {

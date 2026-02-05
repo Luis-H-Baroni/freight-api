@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { ExternalApiService } from '../../../../src/features/freight/services/external-api-service';
-import { AppError } from '../../../../src/middleware/error-middleware';
+import { ValidationError, NotFoundError } from '../../../../src/utils/errors';
 
 jest.mock('axios');
 jest.mock('../../../../src/config/env', () => ({
@@ -47,7 +47,7 @@ describe('ExternalApiService', () => {
 
     it('should throw error for invalid ZIP code length', async () => {
       await expect(externalApiService.validateZipCode('123456')).rejects.toThrow(
-        new AppError(400, 'Invalid ZIP code format. Must have 8 digits')
+        new ValidationError('Invalid ZIP code format. Must have 8 digits')
       );
     });
 
@@ -61,7 +61,7 @@ describe('ExternalApiService', () => {
       axiosIsAxiosErrorSpy.mockReturnValue(true);
 
       await expect(externalApiService.validateZipCode('00000000')).rejects.toThrow(
-        new AppError(404, 'ZIP code not found')
+        new NotFoundError('ZIP code not found')
       );
     });
   });
@@ -144,7 +144,7 @@ describe('ExternalApiService', () => {
         .mockResolvedValueOnce({ data: mockOsrmResponse });
 
       await expect(externalApiService.calculateDistance('01310100', '20040002')).rejects.toThrow(
-        new AppError(500, 'Unable to calculate distance')
+        new ValidationError('Unable to calculate distance')
       );
     });
   });

@@ -1,13 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
-import { AppError, errorHandler, notFoundHandler } from '../../src/middleware/error-middleware';
+import { AppError, ValidationError } from '../../src/utils/errors';
+import { errorHandler, notFoundHandler } from '../../src/middleware/error-middleware';
 
 describe('Error Handling Middleware', () => {
   describe('AppError', () => {
     it('should create AppError with status code and message', () => {
-      const error = new AppError(400, 'Bad request');
+      const error = new ValidationError('Bad request');
       expect(error.statusCode).toBe(400);
       expect(error.message).toBe('Bad request');
-      expect(error.name).toBe('AppError');
+      expect(error.name).toBe('ValidationError');
     });
   });
 
@@ -26,11 +27,18 @@ describe('Error Handling Middleware', () => {
     });
 
     it('should handle AppError correctly', () => {
-      const error = new AppError(400, 'Bad request');
+      const error = new ValidationError('Bad request');
       errorHandler(error, mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(400);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'Bad request' });
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Bad request',
+          details: undefined,
+        },
+      });
     });
 
     it('should handle unexpected errors', () => {
@@ -38,7 +46,13 @@ describe('Error Handling Middleware', () => {
       errorHandler(error, mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(500);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'Internal server error' });
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: false,
+        error: {
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Internal server error',
+        },
+      });
     });
   });
 
@@ -52,7 +66,13 @@ describe('Error Handling Middleware', () => {
       notFoundHandler({} as Request, mockRes as Response);
 
       expect(mockRes.status).toHaveBeenCalledWith(404);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'Route not found' });
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Route not found',
+        },
+      });
     });
   });
 });

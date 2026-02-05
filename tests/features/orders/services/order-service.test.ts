@@ -5,8 +5,9 @@ import {
 import { AppDataSource } from '../../../../src/config/database';
 import { FreightType } from '../../../../src/types/enums';
 import { OrderStatus } from '../../../../src/types/enums';
-import { AppError } from '../../../../src/middleware/error-middleware';
+import { ValidationError, NotFoundError } from '../../../../src/utils/errors';
 import { FreightService } from '../../../../src/features/freight/services/freight-service';
+import { UserService } from '../../../../src/features/users/services/user-service';
 
 jest.mock('../../../../src/config/database', () => ({
   AppDataSource: {
@@ -15,11 +16,13 @@ jest.mock('../../../../src/config/database', () => ({
 }));
 
 jest.mock('../../../../src/features/freight/services/freight-service');
+jest.mock('../../../../src/features/users/services/user-service');
 
 describe('OrderService', () => {
   let orderService: OrderService;
   let mockOrderRepository: any;
   let mockFreightService: any;
+  let mockUserService: any;
 
   beforeEach(() => {
     mockOrderRepository = {
@@ -33,9 +36,16 @@ describe('OrderService', () => {
       calculateFreight: jest.fn(),
     };
 
+    mockUserService = {
+      getUserById: jest.fn(),
+    };
+
     (AppDataSource.getRepository as jest.Mock).mockReturnValue(mockOrderRepository);
     (FreightService.prototype.constructor as jest.Mock).mockImplementation(() => ({
       calculateFreight: mockFreightService.calculateFreight,
+    }));
+    (UserService.prototype.constructor as jest.Mock).mockImplementation(() => ({
+      getUserById: mockUserService.getUserById,
     }));
 
     orderService = new OrderService();
@@ -66,6 +76,7 @@ describe('OrderService', () => {
       };
 
       mockFreightService.calculateFreight.mockResolvedValue(mockFreightResult);
+      mockUserService.getUserById.mockResolvedValue({ id: 1, name: 'Test User' });
 
       const mockSavedOrder = {
         id: 1,
@@ -91,7 +102,7 @@ describe('OrderService', () => {
       } as CreateOrderData;
 
       await expect(orderService.createOrder(1, orderData)).rejects.toThrow(
-        new AppError(400, 'Missing required fields: destinationZipCode, weight, freightType')
+        new ValidationError('Missing required fields: destinationZipCode, weight, freightType')
       );
     });
   });
@@ -144,7 +155,7 @@ describe('OrderService', () => {
 
     it('should throw error for invalid order id', async () => {
       await expect(orderService.getOrderById(1, 'invalid')).rejects.toThrow(
-        new AppError(400, 'Invalid order ID')
+        new ValidationError('Invalid order ID')
       );
     });
 
@@ -152,7 +163,7 @@ describe('OrderService', () => {
       mockOrderRepository.findOne.mockResolvedValue(null);
 
       await expect(orderService.getOrderById(1, 1)).rejects.toThrow(
-        new AppError(404, 'Order not found')
+        new NotFoundError('Order not found')
       );
     });
   });
@@ -171,7 +182,7 @@ describe('OrderService', () => {
 
     it('should throw error for missing status', async () => {
       await expect(orderService.updateOrderStatus(1, 1, undefined as any)).rejects.toThrow(
-        new AppError(400, 'Missing required fields: status')
+        new ValidationError('Missing required fields: status')
       );
     });
   });

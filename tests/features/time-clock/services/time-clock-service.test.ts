@@ -1,7 +1,8 @@
 import { TimeClockService } from '../../../../src/features/time-clock/services/time-clock-service';
 import { AppDataSource } from '../../../../src/config/database';
-import { TimeClockType } from '../../../../src/types/enums';
-import { AppError } from '../../../../src/middleware/error-middleware';
+import { TimeClockModel } from '../../../../src/features/time-clock/models/time-clock-model';
+import { TimeClockType } from '../../../../src/types';
+import { ValidationError } from '../../../../src/utils/errors';
 
 jest.mock('../../../../src/config/database', () => ({
   AppDataSource: {
@@ -66,7 +67,7 @@ describe('TimeClockService', () => {
       });
 
       await expect(timeClockService.clockIn(1)).rejects.toThrow(
-        new AppError(400, 'You are already clocked in. Please clock out first.')
+        new ValidationError('You are already clocked in. Please clock out first.')
       );
       expect(mockTimeClockRepository.save).not.toHaveBeenCalled();
     });
@@ -129,7 +130,7 @@ describe('TimeClockService', () => {
       mockTimeClockRepository.findOne.mockResolvedValue(null);
 
       await expect(timeClockService.clockOut(1)).rejects.toThrow(
-        new AppError(400, 'You are not clocked in. Please clock in first.')
+        new ValidationError('You are not clocked in. Please clock in first.')
       );
       expect(mockTimeClockRepository.save).not.toHaveBeenCalled();
     });
@@ -143,7 +144,7 @@ describe('TimeClockService', () => {
       });
 
       await expect(timeClockService.clockOut(1)).rejects.toThrow(
-        new AppError(400, 'You are not clocked in. Please clock in first.')
+        new ValidationError('You are not clocked in. Please clock in first.')
       );
       expect(mockTimeClockRepository.save).not.toHaveBeenCalled();
     });

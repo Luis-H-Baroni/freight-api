@@ -5,7 +5,7 @@ import {
 import { AppDataSource } from '../../../../src/config/database';
 import { PaymentMethod } from '../../../../src/types/enums';
 import { OrderStatus } from '../../../../src/types/enums';
-import { AppError } from '../../../../src/middleware/error-middleware';
+import { ValidationError, NotFoundError } from '../../../../src/utils/errors';
 
 jest.mock('../../../../src/config/database', () => ({
   AppDataSource: {
@@ -68,7 +68,7 @@ describe('PaymentService', () => {
       mockOrderRepository.findOne.mockResolvedValue(null);
 
       await expect(paymentService.processPayment(1, paymentData)).rejects.toThrow(
-        new AppError(404, 'Order not found')
+        new NotFoundError('Order not found')
       );
     });
 
@@ -87,7 +87,7 @@ describe('PaymentService', () => {
       mockOrderRepository.findOne.mockResolvedValue(mockOrder);
 
       await expect(paymentService.processPayment(1, paymentData)).rejects.toThrow(
-        new AppError(400, 'Order cannot be paid')
+        new ValidationError('Order cannot be paid')
       );
     });
 
@@ -118,7 +118,7 @@ describe('PaymentService', () => {
       };
 
       await expect(paymentService.processPayment(1, paymentData)).rejects.toThrow(
-        new AppError(400, 'Invalid order ID')
+        new ValidationError('Invalid order ID')
       );
     });
 

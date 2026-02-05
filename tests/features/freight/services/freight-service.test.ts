@@ -2,8 +2,8 @@ import {
   FreightService,
   CalculateFreightRequest,
 } from '../../../../src/features/freight/services/freight-service';
-import { FreightType } from '../../../../src/types/enums';
-import { AppError } from '../../../../src/middleware/error-middleware';
+import { FreightType } from '../../../../src/types';
+import { ValidationError } from '../../../../src/utils/errors';
 
 describe('FreightService', () => {
   let freightService: FreightService;
@@ -106,7 +106,7 @@ describe('FreightService', () => {
       };
 
       await expect(freightService.calculateFreight(request)).rejects.toThrow(
-        new AppError(400, 'Weight must be greater than 0')
+        new ValidationError('Weight must be greater than 0')
       );
     });
 
@@ -119,7 +119,7 @@ describe('FreightService', () => {
       };
 
       await expect(freightService.calculateFreight(request)).rejects.toThrow(
-        new AppError(400, 'Invalid freight type')
+        new ValidationError('Invalid freight type')
       );
     });
   });

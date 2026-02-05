@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { TimeClockController } from '../../../../src/features/time-clock/controllers/time-clock-controller';
 import { TimeClockType } from '../../../../src/types/enums';
+import { UnauthorizedError } from '../../../../src/utils/errors';
 
 jest.mock('../../../../src/features/time-clock/services/time-clock-service');
 
@@ -51,8 +52,11 @@ describe('TimeClockController', () => {
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: true,
-        timestamp: mockTimeClock.timestamp,
-        type: mockTimeClock.type,
+        data: {
+          timestamp: mockTimeClock.timestamp,
+          type: mockTimeClock.type,
+        },
+        message: 'Clocked in successfully',
       });
       expect(mockTimeClockService.clockIn).toHaveBeenCalledWith(1);
     });
@@ -62,8 +66,8 @@ describe('TimeClockController', () => {
 
       await timeClockController.clockIn(mockReq as any, mockRes as Response, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(401);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'User not authenticated' });
+      expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
+      expect(mockRes.status).not.toHaveBeenCalled();
     });
 
     it('should pass errors to error handler', async () => {
@@ -91,8 +95,11 @@ describe('TimeClockController', () => {
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: true,
-        timestamp: mockTimeClock.timestamp,
-        type: mockTimeClock.type,
+        data: {
+          timestamp: mockTimeClock.timestamp,
+          type: mockTimeClock.type,
+        },
+        message: 'Clocked out successfully',
       });
       expect(mockTimeClockService.clockOut).toHaveBeenCalledWith(1);
     });
@@ -128,7 +135,10 @@ describe('TimeClockController', () => {
       await timeClockController.getHistory(mockReq as any, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
-      expect(mockRes.json).toHaveBeenCalledWith(mockHistory);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockHistory,
+      });
     });
 
     it('should return 401 if user not authenticated', async () => {
@@ -136,8 +146,8 @@ describe('TimeClockController', () => {
 
       await timeClockController.getHistory(mockReq as any, mockRes as Response, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(401);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'User not authenticated' });
+      expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
+      expect(mockRes.status).not.toHaveBeenCalled();
     });
   });
 });

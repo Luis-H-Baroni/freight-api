@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { PaymentController } from '../../../../src/features/payments/controllers/payment-controller';
+import { UnauthorizedError } from '../../../../src/utils/errors';
 
 jest.mock('../../../../src/features/payments/services/payment-service');
 
@@ -51,8 +52,8 @@ describe('PaymentController', () => {
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: true,
+        data: mockOrder,
         message: 'Payment processed successfully',
-        order: mockOrder,
       });
     });
 
@@ -62,8 +63,8 @@ describe('PaymentController', () => {
 
       await paymentController.processPayment(mockReq as any, mockRes as Response, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(401);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'User not authenticated' });
+      expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
+      expect(mockRes.status).not.toHaveBeenCalled();
     });
 
     it('should pass error to next for missing fields', async () => {

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { DeliveryController } from '../../../../src/features/delivery/controllers/delivery-controller';
+import { ValidationError, AppError, UnauthorizedError } from '../../../../src/utils/errors';
 
 jest.mock('../../../../src/features/delivery/services/delivery-service');
 
@@ -43,7 +44,10 @@ describe('DeliveryController', () => {
       await deliveryController.getDeliveryOrders(mockReq as any, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
-      expect(mockRes.json).toHaveBeenCalledWith(mockOrders);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockOrders,
+      });
     });
 
     it('should return 401 if user not authenticated', async () => {
@@ -51,8 +55,8 @@ describe('DeliveryController', () => {
 
       await deliveryController.getDeliveryOrders(mockReq as any, mockRes as Response, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(401);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'User not authenticated' });
+      expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
+      expect(mockRes.status).not.toHaveBeenCalled();
     });
   });
 
@@ -65,16 +69,18 @@ describe('DeliveryController', () => {
       await deliveryController.getDeliveryOrderById(mockReq as any, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
-      expect(mockRes.json).toHaveBeenCalledWith(mockOrder);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockOrder,
+      });
     });
 
     it('should pass error to next for invalid order id', async () => {
       (mockReq as any).params = { id: 'invalid' };
       (mockReq as any).userId = 1;
 
-      const { AppError } = require('../../../../src/middleware/error-middleware');
       mockDeliveryService.getDeliveryOrderById.mockRejectedValue(
-        new AppError(400, 'Invalid order ID')
+        new ValidationError('Invalid order ID')
       );
 
       await deliveryController.getDeliveryOrderById(mockReq as any, mockRes as Response, mockNext);
@@ -95,7 +101,11 @@ describe('DeliveryController', () => {
       await deliveryController.updateOrderStatus(mockReq as any, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
-      expect(mockRes.json).toHaveBeenCalledWith(mockOrder);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockOrder,
+        message: 'Order status updated successfully',
+      });
     });
 
     it('should return 401 if user not authenticated', async () => {
@@ -105,8 +115,8 @@ describe('DeliveryController', () => {
 
       await deliveryController.updateOrderStatus(mockReq as any, mockRes as Response, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(401);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'User not authenticated' });
+      expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
+      expect(mockRes.status).not.toHaveBeenCalled();
     });
 
     it('should pass error to next for missing status', async () => {

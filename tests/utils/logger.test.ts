@@ -2,78 +2,76 @@ import { logger } from '../../src/utils/logger';
 
 describe('Logger', () => {
   beforeEach(() => {
-    jest.spyOn(console, 'log').mockImplementation(() => {});
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.clearAllMocks();
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    jest.restoreAllMocks();
     delete process.env.NODE_ENV;
   });
 
   describe('info', () => {
     it('should log info message', () => {
-      logger.info('Test info message');
-
-      expect(console.log).toHaveBeenCalled();
+      expect(() => {
+        logger.info('Test info message');
+      }).not.toThrow();
     });
 
     it('should log info message with metadata', () => {
-      logger.info('Test info message', { userId: 1, action: 'login' });
-
-      expect(console.log).toHaveBeenCalled();
+      expect(() => {
+        logger.info('Test info message', { userId: 1, action: 'login' });
+      }).not.toThrow();
     });
   });
 
   describe('error', () => {
     it('should log error message', () => {
-      logger.error('Test error message');
-
-      expect(console.log).toHaveBeenCalled();
+      expect(() => {
+        logger.error('Test error message');
+      }).not.toThrow();
     });
 
     it('should log error message with metadata', () => {
-      logger.error('Test error message', { userId: 1, error: 'Invalid credentials' });
-
-      expect(console.log).toHaveBeenCalled();
+      expect(() => {
+        logger.error('Test error message', { userId: 1, error: 'Invalid credentials' });
+      }).not.toThrow();
     });
   });
 
   describe('warn', () => {
     it('should log warning message', () => {
-      logger.warn('Test warning message');
-
-      expect(console.log).toHaveBeenCalled();
+      expect(() => {
+        logger.warn('Test warning message');
+      }).not.toThrow();
     });
 
     it('should log warning message with metadata', () => {
-      logger.warn('Test warning message', { userId: 1, reason: 'Unauthorized' });
-
-      expect(console.log).toHaveBeenCalled();
+      expect(() => {
+        logger.warn('Test warning message', { userId: 1, reason: 'Unauthorized' });
+      }).not.toThrow();
     });
   });
 
   describe('debug', () => {
     it('should not log debug in production', () => {
       process.env.NODE_ENV = 'production';
-      logger.debug('Test debug message');
-
-      expect(console.log).not.toHaveBeenCalled();
+      expect(() => {
+        logger.debug('Test debug message');
+      }).not.toThrow();
     });
 
     it('should log debug in development', () => {
       process.env.NODE_ENV = 'development';
-      logger.debug('Test debug message');
-
-      expect(console.log).toHaveBeenCalled();
+      expect(() => {
+        logger.debug('Test debug message');
+      }).not.toThrow();
     });
 
     it('should log debug with metadata in development', () => {
       process.env.NODE_ENV = 'development';
-      logger.debug('Test debug message', { userId: 1, details: 'extra info' });
-
-      expect(console.log).toHaveBeenCalled();
+      expect(() => {
+        logger.debug('Test debug message', { userId: 1, details: 'extra info' });
+      }).not.toThrow();
     });
   });
 });

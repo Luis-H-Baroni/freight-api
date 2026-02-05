@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { OrderController } from '../../../../src/features/orders/controllers/order-controller';
 import { OrderStatus } from '../../../../src/types/enums';
-import { AppError } from '../../../../src/middleware/error-middleware';
+import { ValidationError, AppError, UnauthorizedError } from '../../../../src/utils/errors';
 
 jest.mock('../../../../src/features/orders/services/order-service');
 
@@ -62,7 +62,11 @@ describe('OrderController', () => {
       await orderController.createOrder(mockReq as any, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(201);
-      expect(mockRes.json).toHaveBeenCalledWith(mockOrder);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockOrder,
+        message: 'Order created successfully',
+      });
     });
 
     it('should return 401 if user not authenticated', async () => {
@@ -71,15 +75,15 @@ describe('OrderController', () => {
 
       await orderController.createOrder(mockReq as any, mockRes as Response, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(401);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'User not authenticated' });
+      expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
+      expect(mockRes.status).not.toHaveBeenCalled();
     });
 
     it('should pass error for missing fields', async () => {
       (mockReq as any).userId = 1;
       mockReq.body = { originZipCode: '01310100' };
       mockOrderService.createOrder.mockRejectedValue(
-        new AppError(400, 'Missing required fields: destinationZipCode, weight, freightType')
+        new ValidationError('Missing required fields: destinationZipCode, weight, freightType')
       );
 
       await orderController.createOrder(mockReq as any, mockRes as Response, mockNext);
@@ -101,7 +105,10 @@ describe('OrderController', () => {
       await orderController.getOrders(mockReq as any, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
-      expect(mockRes.json).toHaveBeenCalledWith(mockOrders);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockOrders,
+      });
     });
 
     it('should return 401 if user not authenticated', async () => {
@@ -109,8 +116,8 @@ describe('OrderController', () => {
 
       await orderController.getOrders(mockReq as any, mockRes as Response, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(401);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'User not authenticated' });
+      expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
+      expect(mockRes.status).not.toHaveBeenCalled();
     });
   });
 
@@ -124,13 +131,16 @@ describe('OrderController', () => {
       await orderController.getOrderById(mockReq as any, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
-      expect(mockRes.json).toHaveBeenCalledWith(mockOrder);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockOrder,
+      });
     });
 
     it('should pass error for invalid order id', async () => {
       (mockReq as any).userId = 1;
       mockReq.params = { id: 'invalid' };
-      mockOrderService.getOrderById.mockRejectedValue(new AppError(400, 'Invalid order ID'));
+      mockOrderService.getOrderById.mockRejectedValue(new ValidationError('Invalid order ID'));
 
       await orderController.getOrderById(mockReq as any, mockRes as Response, mockNext);
 
@@ -151,7 +161,11 @@ describe('OrderController', () => {
       await orderController.updateOrderStatus(mockReq as any, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
-      expect(mockRes.json).toHaveBeenCalledWith(mockOrder);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockOrder,
+        message: 'Order status updated successfully',
+      });
     });
 
     it('should pass error for missing status', async () => {
@@ -159,7 +173,7 @@ describe('OrderController', () => {
       mockReq.params = { id: '1' };
       mockReq.body = {};
       mockOrderService.updateOrderStatus.mockRejectedValue(
-        new AppError(400, 'Missing required fields: status')
+        new ValidationError('Missing required fields: status')
       );
 
       await orderController.updateOrderStatus(mockReq as any, mockRes as Response, mockNext);

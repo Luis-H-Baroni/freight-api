@@ -54,7 +54,18 @@ describe('FreightController', () => {
       await freightController.calculateFreight(mockReq as Request, mockRes as Response, mockNext);
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
-      expect(mockRes.json).toHaveBeenCalled();
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: expect.objectContaining({
+          originZipCode: '01310100',
+          destinationZipCode: '20040002',
+          weight: 2.5,
+          freightType: 'Normal',
+          distance: 360,
+          price: 905,
+        }),
+        message: 'Freight calculated successfully',
+      });
     });
 
     it('should pass validation errors to error middleware', async () => {
@@ -100,7 +111,10 @@ describe('FreightController', () => {
 
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
-        freightTypes: ['Normal', 'Sedex', 'Sedex10'],
+        success: true,
+        data: {
+          freightTypes: ['Normal', 'Sedex', 'Sedex10'],
+        },
       });
     });
 

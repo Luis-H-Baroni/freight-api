@@ -5,7 +5,7 @@ import {
 } from '../../../../src/features/users/services/user-service';
 import { AppDataSource } from '../../../../src/config/database';
 import { UserModel } from '../../../../src/features/users/models/user-model';
-import { AppError } from '../../../../src/middleware/error-middleware';
+import { ValidationError, NotFoundError, ConflictError } from '../../../../src/utils/errors';
 import { AuthRequest } from '../../../../src/middleware/auth-middleware';
 import { UserRole } from '../../../../src/types/enums';
 
@@ -79,7 +79,7 @@ describe('UserService', () => {
       mockUserRepository.findOne.mockResolvedValue({ id: 1, email: userData.email });
 
       await expect(userService.registerUser(userData)).rejects.toThrow(
-        new AppError(409, 'User with this email already exists')
+        new ConflictError('User with this email already exists')
       );
     });
   });
@@ -103,7 +103,7 @@ describe('UserService', () => {
       mockUserRepository.findOne.mockResolvedValue(null);
 
       await expect(userService.getUserById(999)).rejects.toThrow(
-        new AppError(404, 'User not found')
+        new NotFoundError('User not found')
       );
     });
   });
@@ -154,7 +154,7 @@ describe('UserService', () => {
       };
 
       await expect(userService.updateUser(1, updateData)).rejects.toThrow(
-        new AppError(409, 'Email already in use')
+        new ConflictError('Email already in use')
       );
     });
   });
@@ -182,7 +182,7 @@ describe('UserService', () => {
       const mockReq: Partial<AuthRequest> = {};
 
       await expect(userService.getCurrentUser(mockReq as AuthRequest)).rejects.toThrow(
-        new AppError(401, 'User not authenticated')
+        new ValidationError('User not authenticated')
       );
     });
   });

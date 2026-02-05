@@ -1,6 +1,8 @@
 import { Response, NextFunction } from 'express';
 import { authenticate, AuthRequest } from '../../src/middleware/auth-middleware';
 import { jwtConfig } from '../../src/config/jwt-config';
+import { UserRole } from '../../src/types/enums';
+import { UnauthorizedError } from '../../src/utils/errors';
 
 describe('Authentication Middleware', () => {
   let mockReq: Partial<AuthRequest>;
@@ -19,7 +21,7 @@ describe('Authentication Middleware', () => {
   });
 
   it('should authenticate valid token', () => {
-    const token = jwtConfig.signToken({ id: 1, role: 'user' });
+    const token = jwtConfig.signToken({ id: 1, role: UserRole.USER });
     mockReq.headers!.authorization = `Bearer ${token}`;
 
     authenticate(mockReq as AuthRequest, mockRes as Response, mockNext);
@@ -32,8 +34,8 @@ describe('Authentication Middleware', () => {
   it('should reject missing token', () => {
     authenticate(mockReq as AuthRequest, mockRes as Response, mockNext);
 
-    expect(mockRes.status).toHaveBeenCalledWith(401);
-    expect(mockNext).not.toHaveBeenCalled();
+    expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
+    expect(mockRes.status).not.toHaveBeenCalled();
   });
 
   it('should reject invalid token', () => {
@@ -41,7 +43,7 @@ describe('Authentication Middleware', () => {
 
     authenticate(mockReq as AuthRequest, mockRes as Response, mockNext);
 
-    expect(mockRes.status).toHaveBeenCalledWith(401);
-    expect(mockNext).not.toHaveBeenCalled();
+    expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
+    expect(mockRes.status).not.toHaveBeenCalled();
   });
 });
