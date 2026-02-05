@@ -1,6 +1,7 @@
 import express, { Application, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
 import { errorHandler, notFoundHandler } from './middleware/error-middleware';
 import { requestLogger, requestId } from './middleware/request-logger';
 import { createAuthRoutes } from './features/auth/routes/auth-routes';
@@ -12,6 +13,7 @@ import { createDeliveryRoutes } from './features/delivery/routes/delivery-routes
 import { createTimeClockRoutes } from './features/time-clock/routes/time-clock-routes';
 import { createStatisticsRoutes } from './features/statistics/routes/statistics-routes';
 import { sendSuccess } from './utils';
+import { swaggerSpec } from './config/swagger';
 
 export const createApp = (): Application => {
   const app = express();
@@ -44,6 +46,8 @@ export const createApp = (): Application => {
   app.use('/api/delivery', createDeliveryRoutes());
   app.use('/api/time-clock', createTimeClockRoutes());
   app.use('/api/statistics', createStatisticsRoutes());
+
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

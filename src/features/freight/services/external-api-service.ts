@@ -89,6 +89,7 @@ export class ExternalApiService {
       const response = await axios.get<ZipCodeData>(`${this.brasilApiUrl}/api/cep/v2/${cep}`);
 
       //mock coordinates for testing purpose
+      //The external Brasil API /cep/v2 endpoint is not returning longitude and latitude coordinates.
       response.data.location = {
         coordinates: {
           longitude: -46.633309,
